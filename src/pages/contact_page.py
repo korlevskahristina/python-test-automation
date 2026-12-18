@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import allure
 from playwright.sync_api import Page
 
 from src.pages.base_page import BasePage
@@ -19,6 +20,7 @@ class ContactPage(BasePage):
         self.submit = q("submit-button")
         self.success = page.locator(".contact-form .status.alert-success")
 
+    @allure.step("Send a contact message as {email}")
     def send(self, name: str, email: str, subject: str, message: str, attachment: Path | None = None):
         self.name.fill(name)
         self.email.fill(email)

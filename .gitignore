@@ -5,3 +5,7 @@ __pycache__/
 reports/
 test-results/
 .env
+allure-results/
+allure-report/
+history.jsonl
+node_modules/

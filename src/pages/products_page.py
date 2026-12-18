@@ -1,5 +1,6 @@
 import re
 
+import allure
 from playwright.sync_api import Locator, Page, expect
 
 from src.pages.base_page import BasePage
@@ -19,6 +20,7 @@ class ProductsPage(BasePage):
         self.view_cart_link = self.added_modal.get_by_role("link", name="View Cart")
         self.continue_button = self.added_modal.get_by_role("button", name="Continue Shopping")
 
+    @allure.step("Search for {term}")
     def search(self, term: str):
         self.search_input.fill(term)
         self.click_and_wait(self.search_button)
@@ -26,6 +28,7 @@ class ProductsPage(BasePage):
     def card(self, name: str) -> Locator:
         return self.cards.filter(has=self.page.locator(".productinfo p", has_text=re.compile(f"^{re.escape(name)}$")))
 
+    @allure.step("Add {name} to the cart")
     def add_to_cart(self, name: str):
         # Hovering a product slides an overlay with its own "Add to cart" button over the card;
         # that overlay button is what a real user clicks.
@@ -36,17 +39,21 @@ class ProductsPage(BasePage):
         overlay_button.click()
         expect(self.added_modal).to_be_visible()
 
+    @allure.step("Continue shopping")
     def continue_shopping(self):
         self.continue_button.click()
         expect(self.added_modal).to_be_hidden()
 
+    @allure.step("Open details of {name}")
     def open_details(self, name: str):
         self.click_and_wait(self.card(name).get_by_role("link", name="View Product"))
 
+    @allure.step("Filter by category {group} > {sub}")
     def filter_category(self, group: str, sub: str):
         self.page.locator(".left-sidebar .panel-title a", has_text=group).click()
         self.click_and_wait(self.page.locator(f"#{group} a", has_text=sub))
 
+    @allure.step("Filter by brand {brand}")
     def filter_brand(self, brand: str):
         self.click_and_wait(self.page.locator(".brands-name a", has_text=brand))
 
@@ -64,6 +71,7 @@ class ProductDetailsPage(BasePage):
         self.add_button = info.get_by_role("button", name="Add to cart")
         self.view_cart_link = page.locator("#cartModal").get_by_role("link", name="View Cart")
 
+    @allure.step("Add {quantity} to the cart")
     def add_quantity(self, quantity: int):
         self.quantity.fill(str(quantity))
         self.add_button.click()

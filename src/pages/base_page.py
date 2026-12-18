@@ -1,3 +1,4 @@
+import allure
 from playwright.sync_api import Locator, Page
 
 
@@ -39,6 +40,7 @@ class BasePage:
             raise SiteOverloaded(f"{self.page.url} is under heavy load (queue full)")
 
     def open(self):
-        self.page.goto(self.path)
-        self.check_not_overloaded()
+        with allure.step(f"Open {self.path}"):
+            self.page.goto(self.path)
+            self.check_not_overloaded()
         return self

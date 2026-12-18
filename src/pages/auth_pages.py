@@ -1,3 +1,4 @@
+import allure
 from playwright.sync_api import Page
 
 from src.pages.base_page import BasePage
@@ -20,10 +21,13 @@ class LoginPage(BasePage):
         self.signup_error = page.locator(".signup-form p")
 
     def login(self, email: str, password: str):
-        self.login_email.fill(email)
-        self.login_password.fill(password)
-        self.click_and_wait(self.login_button)
+        # A "with" step (not a decorator) so the password is not shown in the report.
+        with allure.step(f"Log in as {email}"):
+            self.login_email.fill(email)
+            self.login_password.fill(password)
+            self.click_and_wait(self.login_button)
 
+    @allure.step("Start sign-up for {email}")
     def start_signup(self, name: str, email: str):
         self.signup_name.fill(name)
         self.signup_email.fill(email)
@@ -58,5 +62,6 @@ class SignupPage(BasePage):
         q("mobile_number").fill(account["mobile"])
 
     def create(self, account: dict):
-        self.fill_account(account)
-        self.click_and_wait(self.create_button)
+        with allure.step(f"Fill in account details and create the account for {account['email']}"):
+            self.fill_account(account)
+            self.click_and_wait(self.create_button)

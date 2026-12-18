@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+import allure
 from playwright.sync_api import Page
 
 from src.pages.base_page import BasePage
@@ -29,6 +30,7 @@ class CartPage(BasePage):
         self.checkout_modal = page.locator("#checkoutModal")
         self.register_login_link = self.checkout_modal.get_by_role("link", name="Register / Login")
 
+    @allure.step("Read the cart lines")
     def lines(self) -> list[CartLine]:
         self.rows.first.wait_for()
         return [
@@ -41,6 +43,7 @@ class CartPage(BasePage):
             for row in self.rows.all()
         ]
 
+    @allure.step("Remove {name} from the cart")
     def remove(self, name: str):
         self.rows.filter(has_text=name).locator(".cart_quantity_delete").click()
 

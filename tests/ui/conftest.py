@@ -1,6 +1,7 @@
 import re
 import time
 
+import allure
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -24,6 +25,20 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if "tests/ui" in str(item.path):
             item.add_marker(pytest.mark.ui)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Attach a screenshot and the page address to the Allure report when a UI test fails."""
+    outcome = yield
+    report = outcome.get_result()
+    page = item.funcargs.get("page")
+    if report.when == "call" and report.failed and page and not page.is_closed():
+        try:
+            allure.attach(page.screenshot(full_page=True), "screenshot on failure", allure.attachment_type.PNG)
+            allure.attach(page.url, "page url", allure.attachment_type.URI_LIST)
+        except Exception:  # the browser may already be gone; the report still has the error
+            pass
 
 
 @pytest.fixture(scope="session")

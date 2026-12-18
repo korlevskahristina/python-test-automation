@@ -5,3 +5,4 @@ pytest-xdist==3.*
 pytest-rerunfailures==15.*
 requests==2.*
 pydantic==2.*
+allure-pytest==2.*
