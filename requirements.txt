@@ -1,0 +1,7 @@
+pytest==8.*
+pytest-playwright==0.7.*
+pytest-html==4.*
+pytest-xdist==3.*
+pytest-rerunfailures==15.*
+requests==2.*
+pydantic==2.*
