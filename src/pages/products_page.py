@@ -36,7 +36,7 @@ class ProductsPage(BasePage):
         card.hover()
         overlay_button = card.locator(".product-overlay a.add-to-cart")
         expect(overlay_button).to_be_visible()
-        overlay_button.click()
+        self.click_and_check_request(overlay_button, "/add_to_cart/")
         expect(self.added_modal).to_be_visible()
 
     @allure.step("Continue shopping")
@@ -74,5 +74,5 @@ class ProductDetailsPage(BasePage):
     @allure.step("Add {quantity} to the cart")
     def add_quantity(self, quantity: int):
         self.quantity.fill(str(quantity))
-        self.add_button.click()
+        self.click_and_check_request(self.add_button, "/add_to_cart/")
         expect(self.page.locator("#cartModal")).to_be_visible()

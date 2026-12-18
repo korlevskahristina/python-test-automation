@@ -85,7 +85,7 @@ Both systems are shared public demos, and the first runs found four kinds of fla
 |---------|-------------------------|-----|
 | "Add to cart" sometimes did nothing | the trace showed no request was sent: the click happened before the new page had loaded its scripts | `click_and_wait()` waits for the page load after navigation clicks |
 | A product card click missed | screenshot: a hover overlay slides over the card | click the overlay's button, like a real user |
-| Random timeouts with 4 browsers | screenshot: *"This website is under heavy load (queue full)"* | UI tests run 2 at a time; that specific page raises `SiteOverloaded`, and **only that error** is retried |
+| Random timeouts with 4 browsers | screenshot: *"This website is under heavy load (queue full)"* | UI tests run 2 at a time; that page (or a *503* answer to "Add to cart") raises `SiteOverloaded`, and **only that error** is retried |
 | On GitHub Actions, every UI test failed with a blank page | the trace showed *403 Forbidden* from Cloudflare: the shop sometimes blocks cloud servers (never a normal computer) | each run checks the site once first; if Cloudflare blocks the machine, UI tests are **skipped with the reason** and the run shows a warning, so a red run always means a real problem |
 
 ## Run it

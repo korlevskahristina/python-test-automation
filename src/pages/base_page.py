@@ -50,6 +50,14 @@ class BasePage:
             locator.click()
         self.check_not_overloaded()
 
+    def click_and_check_request(self, locator: Locator, url_part: str):
+        """Click something that sends a background request (like "Add to cart") and make sure
+        the site was not too busy to handle it: it answers 503 then (seen in a CI trace)."""
+        with self.page.expect_response(lambda r: url_part in r.url) as info:
+            locator.click()
+        if info.value.status == 503:
+            raise SiteOverloaded(f"{info.value.url} answered 503 (site too busy)")
+
     def check_not_overloaded(self):
         # The overload page is tiny, so checking its first heading is enough and fast.
         heading = self.page.locator("h1, h2").first
