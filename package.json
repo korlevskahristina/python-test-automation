@@ -1,0 +1,12 @@
+{
+  "name": "python-test-automation",
+  "private": true,
+  "description": "Allure report tool for the pytest tests (the tests themselves are Python)",
+  "scripts": {
+    "report": "allure generate allure-results --clean",
+    "report:open": "allure open allure-report"
+  },
+  "devDependencies": {
+    "allure": "^3.34.1"
+  }
+}
