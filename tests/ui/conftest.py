@@ -8,6 +8,7 @@ from playwright.sync_api import Page, expect
 from src.api.shop_client import ShopApiClient
 from src.config import SHOP_URL
 from src.data.factories import shop_account
+from src.pages.base_page import BLOCKED_PREFIX, check_site_reachable
 from src.pages.auth_pages import LoginPage, SignupPage
 from src.pages.cart_page import CartPage, CheckoutPage
 from src.pages.contact_page import ContactPage
@@ -54,6 +55,22 @@ def browser_context_args(browser_context_args):
 @pytest.fixture(autouse=True)
 def block_ads(context):
     context.route(ADS, lambda route: route.abort())
+
+
+_site_check: dict = {}
+
+
+@pytest.fixture(autouse=True)
+def skip_if_site_blocks_us(page, block_ads):
+    """Checked once per run (per worker), with the first test's own page: is the shop refusing this machine?
+
+    A blocked machine can't test the website, so the tests are skipped with the reason,
+    instead of failing for something that has nothing to do with the shop's behaviour.
+    """
+    if "reason" not in _site_check:
+        _site_check["reason"] = check_site_reachable(page, SHOP_URL)
+    if _site_check["reason"]:
+        pytest.skip(BLOCKED_PREFIX + _site_check["reason"])
 
 
 @pytest.fixture

@@ -10,6 +10,23 @@ class SiteOverloaded(Exception):
     """
 
 
+BLOCKED_PREFIX = "Website not reachable from here: "
+
+
+def blocked_by_cloudflare(status: int, headers: dict) -> bool:
+    """The shop's Cloudflare protection sometimes refuses cloud servers (like GitHub Actions
+    runners) with "403 Forbidden" and a blank page. It never happens from a normal computer."""
+    return status == 403 and "cloudflare" in headers.get("server", "").lower()
+
+
+def check_site_reachable(page, url: str) -> str | None:
+    """Open the site once. Returns a reason if Cloudflare blocks this machine, else None."""
+    response = page.goto(url, wait_until="commit")
+    if response and blocked_by_cloudflare(response.status, response.headers):
+        return f"{url} blocked this machine (Cloudflare 403, cf-ray {response.headers.get('cf-ray', '?')})"
+    return None
+
+
 class BasePage:
     """Header navigation, shared by every page."""
 

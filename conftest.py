@@ -1,9 +1,11 @@
 """Root conftest: report details for the HTML report and the Allure report."""
+import os
 import platform
 
 import pytest
 
 from src.config import PETSTORE_URL, SHOP_URL
+from src.pages.base_page import BLOCKED_PREFIX
 
 
 def pytest_html_report_title(report):
@@ -45,3 +47,24 @@ def pytest_collection_modifyitems(items):
         func = getattr(item, "function", None)
         if func and not hasattr(func, "__allure_display_name__"):
             func.__allure_display_name__ = item.originalname.removeprefix("test_").replace("_", " ").capitalize()
+
+
+# Summary of website tests skipped because the shop blocked this machine (see tests/ui/conftest.py).
+# Here, not in tests/ui, because with -n the main process only loads this file.
+blocked_reasons: list[str] = []
+
+
+def pytest_runtest_logreport(report):
+    # Runs in the main process, also with -n (xdist sends the reports there).
+    if report.skipped and isinstance(report.longrepr, tuple) and BLOCKED_PREFIX in report.longrepr[2]:
+        blocked_reasons.append(report.longrepr[2].split(BLOCKED_PREFIX, 1)[1])
+
+
+def pytest_terminal_summary(terminalreporter):
+    if not blocked_reasons:
+        return
+    message = (f"{len(blocked_reasons)} UI tests skipped: {blocked_reasons[0]}. "
+               "This happens on some cloud servers; from a normal computer the tests run.")
+    terminalreporter.write_line(message, yellow=True)
+    if os.environ.get("GITHUB_ACTIONS"):
+        terminalreporter.write_line(f"::warning title=Website blocked the CI server::{message}")
