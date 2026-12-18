@@ -11,6 +11,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   api:
     name: API tests
@@ -36,6 +39,14 @@ jobs:
         with:
           name: api-report
           path: reports/
+          retention-days: 14
+
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-api
+          path: allure-results/
           retention-days: 14
 
   ui:
@@ -68,6 +79,14 @@ jobs:
           path: reports/
           retention-days: 14
 
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-ui
+          path: allure-results/
+          retention-days: 14
+
       - name: Upload screenshots, videos and traces of failed tests
         if: failure()
         uses: actions/upload-artifact@v7
@@ -75,3 +94,54 @@ jobs:
           name: ui-test-results
           path: test-results/
           retention-days: 14
+
+  report:
+    name: Allure report
+    # Combines API and UI results into one report and publishes it on GitHub Pages.
+    # Only for the main branch (pushes and the nightly run), not for pull requests.
+    needs: [api, ui]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install Allure
+        run: npm ci
+
+      - name: Download results of both jobs
+        uses: actions/download-artifact@v8
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
+
+      - name: Get the history of earlier runs from the published report
+        # Lets the report show trends and spot flaky tests across runs. Empty on the first run.
+        run: curl -sfL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/history.jsonl" -o history.jsonl || true
+
+      - name: Generate report
+        run: |
+          npm run report
+          cp history.jsonl allure-report/
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: allure-report
+
+      - name: Publish on GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
